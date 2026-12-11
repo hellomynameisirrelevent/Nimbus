@@ -1,0 +1,135 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Nimbus</title>
+<meta name="claude:search" content="A download page for Nimbus, a Windows app that sits in a Mac-style notch at the top of the screen and answers questions about what is on screen using Claude. Visitors read what it does, how to install it and download the installer. Dark glass notch on a warm orange background, like a product landing page.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#fff8f3,#120c0a);--ink:light-dark(#1d1310,#f6efe9);--dim:light-dark(#6e5a52,#b6a49b);--line:light-dark(#f0dfd4,#2a1f1b);--acc:#ff7a6b;--org:#e8742a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,"Segoe UI",system-ui,sans-serif;overflow-x:clip}
+a{color:inherit}
+.wrap{max-width:1180px;margin:0 auto;padding:0 20px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.hero{background:radial-gradient(120% 90% at 20% 0%,#f39a52 0,#e5671f 45%,#b9481a 100%);color:#fff;padding:0 0 56px}
+nav{display:flex;align-items:center;gap:12px;padding:18px 0}
+nav b{font-size:18px;letter-spacing:-.01em}
+nav .sp{flex:1}
+nav a{text-decoration:none;font-size:15px;opacity:.9;padding:10px 6px}
+.logo{width:30px;height:30px;border-radius:9px;background:#141214;display:grid;place-items:center}
+.hgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.05fr);gap:40px;align-items:center;padding-top:28px}
+@media (max-width:860px){.hgrid{grid-template-columns:minmax(0,1fr)}}
+h1{font-size:clamp(36px,6vw,52px);line-height:1.05;margin:0 0 16px;letter-spacing:-.02em}
+.lead{font-size:18px;max-width:30em;margin:0 0 26px;color:#fff3ea}
+.dl{text-decoration:none;display:inline-flex;align-items:center;gap:10px;min-height:52px;padding:0 24px;border:0;border-radius:14px;background:#141214;color:#fff;font:600 17px Inter,sans-serif;cursor:pointer;box-shadow:0 8px 24px rgba(60,20,0,.35)}
+.dl:hover{background:#000}.dl:focus-visible{outline:3px solid #fff;outline-offset:3px}.dl:disabled{opacity:.6;cursor:default}
+.small{font-size:14px;color:#ffe6d6;margin-top:12px}
+#msg{min-height:22px;font-size:14px;margin-top:8px;color:#fff}
+.stage{position:relative;height:360px;display:flex;justify-content:center}
+.notch{position:absolute;top:0;width:min(460px,100%);height:330px;background:radial-gradient(120% 70% at 50% 0%,rgba(255,255,255,.07),rgba(255,255,255,0) 60%),rgba(0,0,0,.9);border-radius:0 0 30px 30px;padding:14px 22px 18px;display:flex;flex-direction:column;gap:12px;color:#f5f3f7;font-size:13px;box-shadow:0 30px 60px rgba(70,20,0,.35),inset 0 -1px 0 rgba(255,255,255,.25)}
+.bar{display:flex;align-items:center;gap:8px}
+.pill{display:flex;align-items:center;gap:6px;height:28px;padding:0 10px 0 6px;border-radius:999px;background:rgba(255,255,255,.08);font-weight:500;font-size:12.5px;white-space:nowrap}
+.mk{width:17px;height:17px;border-radius:5px;background:linear-gradient(135deg,#fff,#cfcfd6);display:grid;place-items:center;color:#111;font:700 9px Inter}
+.icons{margin-left:auto;display:flex;gap:2px;background:rgba(255,255,255,.06);border-radius:999px;padding:2px}
+.icons i{width:26px;height:26px;border-radius:50%;display:grid;place-items:center;color:#b7b2bd;font-style:normal;font-size:12px}
+.q{align-self:flex-end;max-width:85%;background:rgba(255,255,255,.12);padding:7px 12px;border-radius:14px 14px 4px 14px}
+.ans{display:flex;gap:10px}
+.av{width:22px;height:22px;border-radius:7px;background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.14);display:grid;place-items:center;flex:none}
+.chart{margin-top:8px;border-radius:12px;background:rgba(255,255,255,.05);height:96px;padding:10px 12px;display:flex;align-items:flex-end;gap:12px}
+.chart span{flex:1;border-radius:6px 6px 2px 2px;background:linear-gradient(180deg,#ffb0a5,#ff7a6b)}
+.in{margin-top:auto;display:flex;align-items:center;height:42px;border-radius:14px;background:rgba(255,255,255,.07);border:1px solid rgba(255,255,255,.09);padding:0 6px 0 14px;color:#8e8994}
+.go{margin-left:auto;width:30px;height:30px;border-radius:10px;background:#f5f3f7;color:#111;display:grid;place-items:center}
+.closed{position:absolute;top:0;left:calc(50% - 105px);width:210px;height:38px;background:rgba(0,0,0,.9);border-radius:0 0 18px 18px;display:none}
+</style>
+<header class="hero">
+  <div class="wrap">
+    <nav><span class="logo" aria-hidden="true"><svg width="16" height="16" viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="12" cy="6" rx="3" ry="5"/><ellipse cx="12" cy="18" rx="3" ry="5"/><ellipse cx="6" cy="12" rx="5" ry="3"/><ellipse cx="18" cy="12" rx="5" ry="3"/></g></svg></span><b>Nimbus</b><span class="sp"></span><a href="#features">Features</a><a href="#install">Install</a></nav>
+    <div class="hgrid">
+      <div>
+        <h1>Ask Claude about anything on your screen</h1>
+        <p class="lead">Nimbus lives in a small notch at the top of your Windows screen. Press Ctrl + Space, type or speak, and it answers in a sentence or two, makes charts, drafts emails and takes screenshots.</p>
+        <a class="dl" id="dl" href="Nimbus-Setup.zip" download><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 4v12M6 11l6 6 6-6M5 20h14"/></svg>Download for Windows</a>
+                <p class="small" id="meta">Windows 10 or 11 · <a href="Nimbus-Setup.exe" style="color:#fff">or get the .exe directly</a> · about 0.5 MB · needs a Claude API key</p>
+      </div>
+      <div class="stage" aria-label="Nimbus open at the top of the screen, answering a question with a chart">
+        <div class="notch">
+          <div class="bar"><span class="pill"><span class="mk">S</span>Sonnet 5.5 ▾</span><span class="icons"><i>⌂</i><i>+</i><i>⚙</i><i>✕</i></span></div>
+          <div class="q">Chart my week: Mon 4, Tue 6, Wed 3, Thu 5</div>
+          <div class="ans"><span class="av"><svg width="11" height="11" viewBox="0 0 24 24"><g fill="#fff"><ellipse cx="12" cy="6" rx="3" ry="5"/><ellipse cx="12" cy="18" rx="3" ry="5"/><ellipse cx="6" cy="12" rx="5" ry="3"/><ellipse cx="18" cy="12" rx="5" ry="3"/></g></svg></span>
+            <div style="flex:1">Thursday was your second-best day, after Tuesday.<div class="chart"><span style="height:62%"></span><span style="height:92%"></span><span style="height:46%"></span><span style="height:77%"></span></div></div></div>
+          <div class="in">Ask a follow-up…<span class="go">↑</span></div>
+        </div>
+      </div>
+    </div>
+  </div>
+</header>
+
+<style>
+section{padding:56px 0}
+h2{font-size:clamp(28px,4vw,38px);line-height:1.1;margin:0 0 24px;letter-spacing:-.015em}
+.feats{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr));gap:14px}
+.f{border:1px solid var(--line);border-radius:18px;padding:18px 18px 16px;background:light-dark(#fff,#1a1311)}
+.f b{display:block;font-size:17px;margin-bottom:4px}
+.f p{margin:0;color:var(--dim);font-size:15px}
+.f .k{display:inline-block;font:600 13px Inter;background:light-dark(#fff0ea,#2b1b16);color:light-dark(#b8431f,#ffb3a6);border-radius:8px;padding:2px 8px;margin-bottom:10px}
+</style>
+<section id="features">
+  <div class="wrap">
+    <h2>What it does</h2>
+    <div class="feats" id="feats"></div>
+  </div>
+</section>
+
+<style>
+#install{background:light-dark(#141214,#0b0807);color:#f6efe9}
+.steps{display:grid;gap:12px;counter-reset:s;max-width:760px;padding:0;margin:0;list-style:none}
+.steps li{display:grid;grid-template-columns:40px minmax(0,1fr);gap:14px;align-items:start}
+.steps li::before{counter-increment:s;content:counter(s);width:40px;height:40px;border-radius:12px;background:var(--acc);color:#1a0f0d;display:grid;place-items:center;font-weight:700}
+.steps b{display:block;font-size:17px}.steps span{color:#c9bcb4;font-size:15px}
+.note{margin-top:28px;color:#a8988f;font-size:14px;max-width:760px}
+footer{padding:28px 0;color:var(--dim);font-size:14px}
+</style>
+<section id="install">
+  <div class="wrap">
+    <h2>Install in a few minutes</h2>
+    <ol class="steps" id="steps"></ol>
+    <p class="note">Nimbus uses your own Claude API key, so there's no subscription or weekly limit; each question costs a fraction of a cent on Haiku and a little more on Sonnet or Opus. Your key and settings stay on your PC, encrypted by Windows.</p>
+  </div>
+</section>
+<footer><div class="wrap">Nimbus · made with AI (Claude by Anthropic) · <a href="https://github.com/hellomynameisirrelevent/Nimbus">GitHub</a></div></footer>
+
+<script>
+{
+const FEATS = [
+  ["Ctrl + Space", "Ask about your screen", "Tap for a small text box; Nimbus sees what's on screen and answers in a sentence or two."],
+  ["Hold Ctrl + Space", "Talk to it", "Hold, speak, let go. Speech becomes text on your PC with Parakeet, the model Handy uses."],
+  ["Hold Ctrl + Alt", "Dictate anywhere", "Speak and your words are typed into whatever app you're in."],
+  ["Emails", "Draft and send", "\"Email Sarah that I'm running late\" shows a draft; Send opens it in Gmail or Outlook."],
+  ["Highlight", "Replace text", "Highlight text in any app and say \"make this politer\" to swap it in place."],
+  ["Screenshots", "Copy or save", "\"Copy my screen\" or \"save a screenshot of the chart\" — whole screen or just one part."],
+  ["Charts", "Charts and pictures", "Turn numbers into a bar or line chart, or have it sketch a quick drawing."],
+  ["Your pick", "Haiku, Sonnet or Opus", "Switch Claude model any time from the top of the dock. English or 한국어 throughout."],
+];
+document.getElementById("feats").innerHTML = FEATS.map(([k, b, p]) => `<div class="f"><span class="k">${k}</span><b>${b}</b><p>${p}</p></div>`).join("");
+const STEPS = [
+  ["Download and open the zip", "Double-click Nimbus-Setup.exe inside it. If Windows warns you, choose More info → Run anyway."],
+  ["Let it set up", "It downloads the app and the voice model (about 650 MB in all, once), then adds Nimbus to your Start menu and system tray."],
+  ["Add your Claude API key", "Make one at console.anthropic.com under API keys and paste it into Nimbus when it asks."],
+  ["Press Ctrl + Space", "The notch opens at the top of your screen. Nimbus starts with Windows from now on."],
+];
+document.getElementById("steps").innerHTML = STEPS.map(([b, s]) => `<li><div><b>${b}</b><span>${s}</span></div></li>`).join("");
+
+
+}
+</script>
+</body>
+</html>
