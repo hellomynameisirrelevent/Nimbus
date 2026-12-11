@@ -22,6 +22,7 @@ Nimbus sits in a small, Mac-style notch at the top of your screen and shows the 
 | ✉️ **Draft emails** | "Email Sarah that I'm running late" shows a draft; Send opens it in Gmail or Outlook |
 | ✏️ **Rewrite highlighted text** | Highlight text in any app and say "make this politer" or "translate this" |
 | 📸 **Screenshots** | "Copy my screen" or "save a screenshot of the chart", whole screen or one part |
+| 🎵 **Music** | Shows what's playing in YouTube Music, Spotify or Apple Music, with play, pause and skip; the bars move with the sound |
 | 📊 **Charts and drawings** | Turns numbers into bar or line charts and sketches quick pictures |
 | 🧠 **Your choice of Claude** | Switch between Haiku, Sonnet and Opus 5.5 at any time |
 | 🇰🇷 **English or 한국어** | The whole app switches language |
