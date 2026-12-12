@@ -1,4 +1,4 @@
 {
-  "version": "1.6.3",
-  "notes": "Ctrl + Space now always opens the small text box, even on a slower tap or when you hold it to talk."
+  "version": "1.7.0",
+  "notes": "Nimbus can now find files on your PC. Ask e.g. \"find my Birkbeck essay\" and open it from the dock."
 }
