@@ -1,4 +1,4 @@
 {
-  "version": "1.6.1",
-  "notes": "New conversation button moved next to Home."
+  "version": "1.6.2",
+  "notes": "Charts now scroll into view, and prices show as £512 instead of 512£."
 }
