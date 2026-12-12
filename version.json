@@ -1,4 +1,4 @@
 {
-  "version": "1.7.0",
-  "notes": "Nimbus can now find files on your PC. Ask e.g. \"find my Birkbeck essay\" and open it from the dock."
+  "version": "1.8.0",
+  "notes": "Mac-style timer on the notch, attach files with +, open apps on your PC, volume / dark mode / lock and other PC controls, clipboard history, saved prompts, and Ctrl + Alt + T to translate highlighted text."
 }
