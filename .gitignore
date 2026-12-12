@@ -2,3 +2,6 @@ android/.gradle/
 android/app/build/
 android/build/
 android/build.log
+android/app/src/main/jniLibs/
+android/app/src/main/java/com/k2fsa/
+android/info/

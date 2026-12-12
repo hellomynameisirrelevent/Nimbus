@@ -28,7 +28,9 @@ import android.widget.Toast;
 public class MainActivity extends Activity {
     static final int REQ_SCREEN = 41, REQ_PERMS = 42;
     private EditText keyIn;
-    private Button overlayBtn, micBtn, notifBtn, screenBtn, startBtn, enBtn, koBtn;
+    private Button overlayBtn, micBtn, notifBtn, screenBtn, startBtn, enBtn, koBtn, voiceBtn;
+    private final android.os.Handler ui = new android.os.Handler(android.os.Looper.getMainLooper());
+    private final Runnable poll = new Runnable() { @Override public void run() { refreshVoice(); if (!ModelDownloader.busyLang.isEmpty()) ui.postDelayed(this, 500); } };
     private TextView status;
 
     private int dp(float v) {
@@ -97,7 +99,7 @@ public class MainActivity extends Activity {
         root.addView(logo, new LinearLayout.LayoutParams(dp(64), dp(64)));
         TextView title = text("Nimbus", 34, Color.WHITE, true);
         root.addView(title);
-        root.addView(text("A notch at the top of your screen. Tap it to ask Claude about what's on your screen, or hold it and speak.", 15, 0xFFB9B6C0, false));
+        root.addView(text("A small tab on the right edge of your screen. Swipe it left to ask Claude about what's on your screen, or hold it and speak.", 15, 0xFFB9B6C0, false));
 
         section(root, "CLAUDE API KEY", "Make one at console.anthropic.com. It stays on this phone.");
         keyIn = new EditText(this);
@@ -166,6 +168,18 @@ public class MainActivity extends Activity {
         enBtn.setOnClickListener(v -> { Prefs.put(this, "lang", "en"); refresh(); });
         koBtn.setOnClickListener(v -> { Prefs.put(this, "lang", "ko"); refresh(); });
         root.addView(langRow);
+        TextView vnote = text("Speech is turned into text on this phone, with the same models as Nimbus on PC: Parakeet for English, SenseVoice for Korean. Each is downloaded once (use Wi-Fi). It only uses memory while you're talking.", 14, 0xFFB9B6C0, false);
+        LinearLayout.LayoutParams vlp = new LinearLayout.LayoutParams(-1, -2);
+        vlp.topMargin = dp(10);
+        root.addView(vnote, vlp);
+        voiceBtn = button("", false);
+        voiceBtn.setOnClickListener(v -> {
+            String lang = Prefs.lang(this);
+            if (SttEngine.ready(ModelDownloader.root(this), lang)) return;
+            if (ModelDownloader.start(this, lang)) ui.post(poll);
+            refreshVoice();
+        });
+        root.addView(voiceBtn);
 
         startBtn = button("", true);
         LinearLayout.LayoutParams slp = new LinearLayout.LayoutParams(-1, dp(54));
@@ -204,6 +218,27 @@ public class MainActivity extends Activity {
         b.setEnabled(!done);
     }
 
+    private void refreshVoice() {
+        String lang = Prefs.lang(this), name = "ko".equals(lang) ? "Korean" : "English";
+        boolean ready = SttEngine.ready(ModelDownloader.root(this), lang);
+        String busy = ModelDownloader.busyLang;
+        if (!busy.isEmpty()) {
+            long d = ModelDownloader.done, t = ModelDownloader.total;
+            String bn = "ko".equals(busy) ? "Korean" : "English";
+            voiceBtn.setText(t > 0 ? String.format(java.util.Locale.UK, "Downloading %s voice… %d%% of %d MB", bn, d * 100 / t, t / 1000000) : "Downloading " + bn + " voice…");
+            voiceBtn.setTextColor(Color.WHITE);
+            voiceBtn.setEnabled(false);
+        } else if (ready) {
+            voiceBtn.setText("✓  " + name + " voice is ready");
+            voiceBtn.setTextColor(0xFF9FE0B4);
+            voiceBtn.setEnabled(false);
+        } else {
+            voiceBtn.setText(ModelDownloader.error.isEmpty() ? "Download the " + name + " voice" : "Download failed (" + ModelDownloader.error + "). Try again");
+            voiceBtn.setTextColor(Color.WHITE);
+            voiceBtn.setEnabled(true);
+        }
+    }
+
     private void refresh() {
         mark(overlayBtn, "Allow \"Display over other apps\"", Settings.canDrawOverlays(this));
         mark(micBtn, "Allow microphone (for talking to Nimbus)", checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED);
@@ -216,19 +251,23 @@ public class MainActivity extends Activity {
         enBtn.setTextColor(ko ? Color.WHITE : Color.BLACK);
         koBtn.setBackground(round(ko ? 0xFFF5F3F7 : 0x1FFFFFFF, 14, 0));
         koBtn.setTextColor(ko ? Color.BLACK : Color.WHITE);
+        refreshVoice();
+        if (!ModelDownloader.busyLang.isEmpty()) { ui.removeCallbacks(poll); ui.post(poll); }
         startBtn.setText(NimbusService.running ? "Turn Nimbus off" : "Start Nimbus");
-        status.setText(NimbusService.running ? "Nimbus is on. Tap the notch at the top to ask, or hold it to talk." : "Nimbus is off.");
+        status.setText(NimbusService.running ? "Nimbus is on. Swipe the tab on the right edge to ask, or hold it to talk." : "Nimbus is off.");
     }
 
     @Override
     protected void onResume() {
         super.onResume();
         refresh();
+        if (NimbusService.running) startService(new Intent(this, NimbusService.class).setAction(NimbusService.ACT_REFRESH));
     }
 
     @Override
     public void onRequestPermissionsResult(int code, String[] perms, int[] res) {
         refresh();
+        if (NimbusService.running) startService(new Intent(this, NimbusService.class).setAction(NimbusService.ACT_REFRESH));
     }
 
     @Override

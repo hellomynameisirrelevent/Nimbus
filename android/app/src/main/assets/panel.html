@@ -75,14 +75,14 @@ const $ = (id) => document.getElementById(id);
 const KO = A.lang() === "ko";
 const T = KO ? {
   ph: "화면에 대해 물어보세요…", phF: "이어서 물어보세요…", listen: "듣고 있어요…", dict: "받아쓰는 중…", dictate: "받아쓰기", talk: "말하기", stop: "멈추기",
-  hi: "무엇을 도와 드릴까요?", hiSub: "화면을 볼 수 있어요. 입력하거나, 노치를 길게 눌러 말하세요.", hiSubNo: "입력하거나 노치를 길게 눌러 말하세요. 화면을 보게 하려면 설정에서 켜세요.",
+  hi: "무엇을 도와 드릴까요?", hiSub: "화면을 볼 수 있어요. 입력하거나, 오른쪽 탭을 길게 눌러 말하세요.", hiSubNo: "입력하거나 오른쪽 탭을 길게 눌러 말하세요. 화면을 보게 하려면 설정에서 켜세요.", writing: "글자로 바꾸는 중…", nomodel: "음성 모델이 아직 없어요. 설정에서 받으세요.",
   sum: "요약", chart: "차트", expl: "설명", copy: "복사", copied: "복사했어요", see: "화면 보는 중", nosee: "화면 안 봄",
   dictCopied: "복사했어요. 아무 데나 붙여넣으세요.", nokey: "API 키가 없어요. 설정에서 저장하세요.", badkey: "API 키가 거부됐어요. 설정에서 새 키를 저장하세요.",
   net: "인터넷에 연결할 수 없어요.", busy: "Claude가 바빠요. 잠시 후 다시 해 보세요.", nomatch: "잘 못 들었어요. 다시 해 보세요.", openMail: "메일 앱에서 열기",
   opened: "열었어요: ", rem: "알림 설정: ", timer: "타이머 설정 ⏱", noApp: "그 앱을 찾을 수 없어요."
 } : {
   ph: "Ask about your screen…", phF: "Ask a follow-up…", listen: "Listening…", dict: "Dictating…", dictate: "Dictate", talk: "Talk", stop: "Stop",
-  hi: "What can I help with?", hiSub: "I can see your screen. Type, or hold the notch to talk.", hiSubNo: "Type, or hold the notch to talk. Turn on screen reading in settings to let me see your screen.",
+  hi: "What can I help with?", hiSub: "I can see your screen. Type, or hold the tab on the right to talk.", hiSubNo: "Type, or hold the tab on the right to talk. Turn on screen reading in settings to let me see your screen.", writing: "Turning speech into text…", nomodel: "The voice model isn't downloaded yet. Get it in settings.",
   sum: "Summarise", chart: "Make a chart", expl: "Explain this", copy: "Copy", copied: "Copied", see: "Seeing screen", nosee: "Not seeing screen",
   dictCopied: "Copied. Paste it anywhere.", nokey: "No API key yet. Save one in settings.", badkey: "Your API key was rejected. Save a new one in settings.",
   net: "Can't reach the internet.", busy: "Claude is busy. Try again in a moment.", nomatch: "Didn't catch that. Try again.", openMail: "Open in email app",
@@ -168,9 +168,9 @@ const TOOLS = [
 ];
 function systemPrompt(hasShot) {
   const now = new Date();
-  return "You are Nimbus, a helpful assistant in a small panel at the top of the user's Android phone. It is now " + now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " on their phone. " +
-    (hasShot ? "Attached is a screenshot of what was on their screen when they opened you (ignore the small black pill at the top: that's you). Use it when the question is about their screen; otherwise just answer normally. " : "You can't see their screen right now. If they ask about it, tell them to turn on screen reading in Nimbus settings. ") +
-    "Keep answers short and easy to read on a phone. You can show charts, open websites and apps, set reminders, run a timer on the notch and draft emails. " + (KO ? "Reply in Korean unless they write in another language." : "Reply in the language they use.");
+  return "You are Nimbus, a helpful assistant in a panel that slides in from the right edge of the user's Android phone. It is now " + now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " on their phone. " +
+    (hasShot ? "Attached is a screenshot of what was on their screen when they opened you (ignore the thin dark tab on the right edge: that's you). Use it when the question is about their screen; otherwise just answer normally. " : "You can't see their screen right now. If they ask about it, tell them to turn on screen reading in Nimbus settings. ") +
+    "Keep answers short and easy to read on a phone. You can show charts, open websites and apps, set reminders, run a timer on the tab and draft emails. " + (KO ? "Reply in Korean unless they write in another language." : "Reply in the language they use.");
 }
 const pending = {};
 let seq = 0;
@@ -281,12 +281,13 @@ $("talkBtn").onclick = () => { if (listening) { A.stopListen(); return; } if (bu
 function speech(mode, type, text) {
   if (type === "start") { listening = mode; if (mode === "ask") baseText = ""; voiceUI(); return; }
   if (type === "partial") { q.value = baseText + text; grow(); return; }
+  if (type === "busy") { q.placeholder = T.writing; return; }
   listening = ""; voiceUI();
   if (type === "final") {
     if (mode === "dict") { q.value = baseText + text; grow(); A.copy(q.value); A.toast(T.dictCopied); q.focus(); }
     else { q.value = ""; grow(); ask(text); }
   } else if (type === "nomatch") { q.value = baseText; grow(); A.toast(T.nomatch); }
-  else { q.value = baseText; grow(); }
+  else { q.value = baseText; grow(); if (type === "nomodel") A.toast(T.nomodel); }
 }
 
 drawModel(); canSee = A.canSee(); drawEye(); renderHome(); setPh(); grow();

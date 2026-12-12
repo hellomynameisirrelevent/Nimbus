@@ -18,6 +18,30 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Get the speech engine (sherpa-onnx) for Android
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -e
+          mkdir -p android/info
+          TAG=$(gh release view --repo k2-fsa/sherpa-onnx --json tagName -q .tagName)
+          gh release view "$TAG" --repo k2-fsa/sherpa-onnx --json assets -q '.assets[].name' > android/info/assets.txt
+          ASSET=$(grep -E '^sherpa-onnx-v?[0-9.]+-android\.tar\.bz2$' android/info/assets.txt | head -1)
+          if [ -z "$ASSET" ]; then ASSET=$(grep -iE 'android.*\.tar\.bz2$' android/info/assets.txt | grep -viE 'apk|rknn|qnn|static' | head -1); fi
+          echo "tag=$TAG asset=$ASSET" | tee android/info/engine.txt
+          gh release download "$TAG" --repo k2-fsa/sherpa-onnx -p "$ASSET" -D /tmp/so
+          mkdir -p /tmp/so/x && tar xjf "/tmp/so/$ASSET" -C /tmp/so/x
+          find /tmp/so/x -name '*.so' | tee -a android/info/engine.txt
+          mkdir -p android/app/src/main/jniLibs/arm64-v8a
+          find /tmp/so/x -path '*arm64-v8a*' -name '*.so' -exec cp {} android/app/src/main/jniLibs/arm64-v8a/ \;
+          ls -la android/app/src/main/jniLibs/arm64-v8a | tee -a android/info/engine.txt
+          git clone -q --depth 1 --branch "$TAG" https://github.com/k2-fsa/sherpa-onnx /tmp/so/src
+          mkdir -p android/app/src/main/java/com/k2fsa/sherpa/onnx
+          KT=$(find /tmp/so/src -type d -name kotlin-api | head -1)
+          echo "kotlin api: $KT" | tee -a android/info/engine.txt
+          cp "$KT"/*.kt android/app/src/main/java/com/k2fsa/sherpa/onnx/
+          ls android/app/src/main/java/com/k2fsa/sherpa/onnx | tee -a android/info/engine.txt
+          grep -n "class OfflineRecognizer\b\|class OfflineRecognizer(\|fun release\|fun createStream\|fun getResult\|data class OfflineModelConfig\|data class OfflineSenseVoiceModelConfig\|data class OfflineTransducerModelConfig\|data class FeatureConfig\|data class OfflineRecognizerConfig" -A2 android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineStream.kt android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt 2>/dev/null | head -80 >> android/info/engine.txt || true
       - name: Build the app
         working-directory: android
         run: |
@@ -35,8 +59,9 @@ jobs:
         if: always()
         run: |
           mkdir -p /tmp/out
-          (grep -E "error:|warning:|FAILED|BUILD|e: |What went wrong" -A3 android/build.log || true) | tail -c 30000 > /tmp/out/errors.txt
+          (grep -E "error:|FAILED|BUILD|^e: |What went wrong" -A4 android/build.log || true) | tail -c 30000 > /tmp/out/errors.txt
           tail -c 20000 android/build.log > /tmp/out/build.log 2>/dev/null || echo "no log" > /tmp/out/build.log
+          cp android/info/*.txt /tmp/out/ 2>/dev/null || true
           echo "${{ job.status }} $GITHUB_SHA" > /tmp/out/status.txt
           cd /tmp/out && git init -q && git checkout -q -b build-log
           git config user.name github-actions && git config user.email github-actions@users.noreply.github.com

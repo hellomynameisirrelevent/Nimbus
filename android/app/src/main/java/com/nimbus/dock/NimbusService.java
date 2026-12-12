@@ -14,6 +14,10 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.content.pm.ResolveInfo;
 import android.content.pm.ServiceInfo;
+import android.Manifest;
+import android.media.AudioFormat;
+import android.media.AudioRecord;
+import android.media.MediaRecorder;
 import android.graphics.Bitmap;
 import android.graphics.Color;
 import android.graphics.PixelFormat;
@@ -34,9 +38,6 @@ import android.os.IBinder;
 import android.os.Looper;
 import android.os.VibrationEffect;
 import android.os.Vibrator;
-import android.speech.RecognitionListener;
-import android.speech.RecognizerIntent;
-import android.speech.SpeechRecognizer;
 import android.util.Base64;
 import android.util.DisplayMetrics;
 import android.util.TypedValue;
@@ -75,15 +76,17 @@ import java.util.Locale;
  * the panel (a web page drawn over other apps), screen reading, speech and timers.
  */
 public class NimbusService extends Service {
-    static final String ACT_SCREEN = "com.nimbus.dock.SCREEN", ACT_STOP_SCREEN = "com.nimbus.dock.STOP_SCREEN";
+    static final String ACT_SCREEN = "com.nimbus.dock.SCREEN", ACT_STOP_SCREEN = "com.nimbus.dock.STOP_SCREEN", ACT_REFRESH = "com.nimbus.dock.REFRESH";
     static volatile boolean running = false, projecting = false;
     private static final int NOTIF_ID = 7;
 
     private final Handler main = new Handler(Looper.getMainLooper());
     private WindowManager wm;
-    private LinearLayout pill;
+    private FrameLayout tabWin;
+    private LinearLayout pill; // the visible tab on the right edge
     private TextView pillText;
     private View pillDot;
+    private GradientDrawable tabBg;
     private WindowManager.LayoutParams pillLp, panelLp;
     private FrameLayout panelRoot;
     private WebView web;
@@ -100,10 +103,12 @@ public class NimbusService extends Service {
     private volatile long lastFrameAt = 0;
     private volatile String panelShot = "";
 
-    // speech
-    private SpeechRecognizer recognizer;
-    private String listenMode = "";
-    private boolean holdTalk = false;
+    // speech (on the phone, like Nimbus on PC)
+    private volatile String listenMode = "";
+    private boolean holdTalk = false, micFgs = false;
+    private volatile boolean recOn = false;
+    private Thread recThread;
+    private final Runnable unloadVoice = () -> new Thread(SttEngine::release).start();
 
     // timer
     private long timerEnd = 0, timerLeft = 0, timerTotal = 0;
@@ -128,7 +133,7 @@ public class NimbusService extends Service {
         return new Notification.Builder(this, "dock")
                 .setSmallIcon(R.mipmap.ic_launcher)
                 .setContentTitle("Nimbus is on")
-                .setContentText(projecting ? "Tap the notch to ask. Nimbus can see your screen." : "Tap the notch to ask, hold it to talk.")
+                .setContentText(projecting ? "Swipe the tab on the right to ask. Nimbus can see your screen." : "Swipe the tab on the right to ask, hold it to talk.")
                 .setContentIntent(pi)
                 .setOngoing(true)
                 .build();
@@ -136,13 +141,26 @@ public class NimbusService extends Service {
 
     private void goForeground(boolean withScreen) {
         Notification n = notification();
+        boolean mic = checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED;
         if (Build.VERSION.SDK_INT >= 34) {
-            int type = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | (withScreen ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0);
-            startForeground(NOTIF_ID, n, type);
+            int base = ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE | (withScreen ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0);
+            try {
+                startForeground(NOTIF_ID, n, base | (mic ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0));
+                micFgs = mic;
+            } catch (Exception e) { // not allowed right now (e.g. started after a restart): no microphone until the app is opened
+                startForeground(NOTIF_ID, n, base);
+                micFgs = false;
+            }
+        } else if (Build.VERSION.SDK_INT >= 30) {
+            int base = withScreen ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION : 0;
+            try { startForeground(NOTIF_ID, n, base | (mic ? ServiceInfo.FOREGROUND_SERVICE_TYPE_MICROPHONE : 0)); micFgs = mic; }
+            catch (Exception e) { startForeground(NOTIF_ID, n, base); micFgs = false; }
         } else if (Build.VERSION.SDK_INT >= 29 && withScreen) {
             startForeground(NOTIF_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PROJECTION);
+            micFgs = true;
         } else {
             startForeground(NOTIF_ID, n);
+            micFgs = true;
         }
     }
 
@@ -152,7 +170,7 @@ public class NimbusService extends Service {
         running = true;
         goForeground(false);
         wm = getSystemService(WindowManager.class);
-        addPill();
+        addTab();
     }
 
     @Override
@@ -163,6 +181,8 @@ public class NimbusService extends Service {
             startScreen(code, data);
         } else if (i != null && ACT_STOP_SCREEN.equals(i.getAction())) {
             stopScreen();
+        } else if (i != null && ACT_REFRESH.equals(i.getAction())) {
+            goForeground(projecting); // the app is open: pick up the microphone permission
         }
         return START_STICKY;
     }
@@ -172,26 +192,28 @@ public class NimbusService extends Service {
         running = false;
         stopScreen();
         main.removeCallbacks(timerTick);
-        if (recognizer != null) recognizer.destroy();
-        try { if (pill != null) wm.removeView(pill); } catch (Exception ignored) {}
+        recOn = false;
+        main.removeCallbacks(unloadVoice);
+        new Thread(SttEngine::release).start();
+        try { if (tabWin != null) wm.removeView(tabWin); } catch (Exception ignored) {}
         try { if (panelShown) wm.removeView(panelRoot); } catch (Exception ignored) {}
         if (web != null) web.destroy();
         super.onDestroy();
     }
 
-    // ---------- the pill ----------
+    // ---------- the tab on the right edge: swipe left to open, hold to talk ----------
     @SuppressLint("ClickableViewAccessibility")
-    private void addPill() {
+    private void addTab() {
+        tabWin = new FrameLayout(this); // wider than the tab so it's easy to grab
         pill = new LinearLayout(this);
         pill.setOrientation(LinearLayout.HORIZONTAL);
-        pill.setGravity(Gravity.CENTER);
-        GradientDrawable bg = new GradientDrawable();
-        bg.setColor(0xF2000000);
-        bg.setCornerRadius(dp(18));
-        bg.setStroke(dp(1), 0x26FFFFFF);
-        pill.setBackground(bg);
-        pill.setPadding(dp(14), 0, dp(14), 0);
-        pill.setMinimumWidth(dp(118));
+        pill.setGravity(Gravity.CENTER_VERTICAL);
+        tabBg = new GradientDrawable();
+        tabBg.setColor(0xE6000000);
+        float r = dp(10);
+        tabBg.setCornerRadii(new float[]{r, r, 0, 0, 0, 0, r, r});
+        tabBg.setStroke(dp(1), 0x33FFFFFF);
+        pill.setBackground(tabBg);
         pillDot = new View(this);
         GradientDrawable dot = new GradientDrawable();
         dot.setShape(GradientDrawable.OVAL);
@@ -199,60 +221,78 @@ public class NimbusService extends Service {
         pillDot.setBackground(dot);
         pillDot.setVisibility(View.GONE);
         LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(dp(8), dp(8));
-        dlp.rightMargin = dp(8);
+        dlp.rightMargin = dp(7);
         pill.addView(pillDot, dlp);
         pillText = new TextView(this);
         pillText.setTextColor(Color.WHITE);
-        pillText.setTextSize(13);
+        pillText.setTextSize(12.5f);
         pillText.setTypeface(Typeface.create("sans-serif-medium", Typeface.NORMAL));
         pillText.setVisibility(View.GONE);
         pill.addView(pillText);
+        FrameLayout.LayoutParams plp = new FrameLayout.LayoutParams(dp(7), dp(58), Gravity.END | Gravity.CENTER_VERTICAL);
+        tabWin.addView(pill, plp);
 
+        DisplayMetrics m = getResources().getDisplayMetrics();
         pillLp = new WindowManager.LayoutParams(
-                WindowManager.LayoutParams.WRAP_CONTENT, dp(32),
+                WindowManager.LayoutParams.WRAP_CONTENT, dp(70),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN | WindowManager.LayoutParams.FLAG_LAYOUT_NO_LIMITS,
                 PixelFormat.TRANSLUCENT);
-        pillLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        pillLp.y = dp(6);
+        pillLp.gravity = Gravity.TOP | Gravity.END;
+        pillLp.y = (int) (m.heightPixels * 0.30f);
         if (Build.VERSION.SDK_INT >= 28) pillLp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
+        tabWin.setMinimumWidth(dp(26));
 
+        final float[] start = new float[2];
+        final boolean[] opened = {false};
         final Runnable longPress = () -> {
             holdTalk = true;
             vibrate(25);
             startListening("ask");
         };
-        pill.setOnTouchListener((v, e) -> {
+        tabWin.setOnTouchListener((v, e) -> {
             switch (e.getActionMasked()) {
                 case MotionEvent.ACTION_DOWN:
+                    start[0] = e.getRawX(); start[1] = e.getRawY();
+                    opened[0] = false; holdTalk = false;
                     pillTouchAt = System.currentTimeMillis();
-                    holdTalk = false;
-                    pill.animate().scaleX(0.94f).scaleY(0.94f).setDuration(90).start();
-                    main.postDelayed(longPress, 380);
+                    main.postDelayed(longPress, 420);
                     return true;
+                case MotionEvent.ACTION_MOVE: {
+                    float dx = e.getRawX() - start[0], dy = e.getRawY() - start[1];
+                    if (!holdTalk && (Math.abs(dx) > dp(8) || Math.abs(dy) > dp(16))) main.removeCallbacks(longPress);
+                    if (!holdTalk && !opened[0] && dx < -dp(28) && Math.abs(dy) < dp(60)) {
+                        opened[0] = true;
+                        vibrate(12);
+                        showPanel("tap");
+                    }
+                    return true;
+                }
                 case MotionEvent.ACTION_UP:
                 case MotionEvent.ACTION_CANCEL:
-                    pill.animate().scaleX(1f).scaleY(1f).setDuration(120).start();
                     main.removeCallbacks(longPress);
                     pillTouchAt = System.currentTimeMillis();
-                    if (holdTalk) {
-                        holdTalk = false;
-                        if (recognizer != null) recognizer.stopListening();
-                    } else if (e.getActionMasked() == MotionEvent.ACTION_UP) {
-                        if (panelShown) hidePanel(); else showPanel("tap");
-                    }
+                    if (holdTalk) { holdTalk = false; stopListening(); }
+                    else if (!opened[0] && e.getActionMasked() == MotionEvent.ACTION_UP && Math.abs(e.getRawX() - start[0]) < dp(8)) toast("Swipe left to open Nimbus, or hold to talk.");
                     return true;
             }
             return false;
         });
-        wm.addView(pill, pillLp);
+        wm.addView(tabWin, pillLp);
     }
 
+    /** Shows a short label on the tab (Listening…, the timer), or shrinks it back to a thin bar. */
     private void pillState(String text, boolean dotOn) {
         main.post(() -> {
+            boolean wide = (text != null && !text.isEmpty()) || dotOn;
             pillDot.setVisibility(dotOn ? View.VISIBLE : View.GONE);
             pillText.setVisibility(text == null || text.isEmpty() ? View.GONE : View.VISIBLE);
             pillText.setText(text == null ? "" : text);
+            FrameLayout.LayoutParams lp = (FrameLayout.LayoutParams) pill.getLayoutParams();
+            lp.width = wide ? FrameLayout.LayoutParams.WRAP_CONTENT : dp(7);
+            lp.height = wide ? dp(36) : dp(58);
+            pill.setPadding(wide ? dp(12) : 0, 0, wide ? dp(12) : 0, 0);
+            pill.setLayoutParams(lp);
         });
     }
 
@@ -308,12 +348,12 @@ public class NimbusService extends Service {
 
         DisplayMetrics m = getResources().getDisplayMetrics();
         panelLp = new WindowManager.LayoutParams(
-                m.widthPixels - dp(16), (int) (m.heightPixels * 0.66f),
+                m.widthPixels - dp(20), (int) (m.heightPixels * 0.70f),
                 WindowManager.LayoutParams.TYPE_APPLICATION_OVERLAY,
                 WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH | WindowManager.LayoutParams.FLAG_LAYOUT_IN_SCREEN,
                 PixelFormat.TRANSLUCENT);
-        panelLp.gravity = Gravity.TOP | Gravity.CENTER_HORIZONTAL;
-        panelLp.y = dp(44);
+        panelLp.gravity = Gravity.CENTER_VERTICAL | Gravity.END;
+        panelLp.x = dp(10);
         panelLp.softInputMode = WindowManager.LayoutParams.SOFT_INPUT_ADJUST_RESIZE;
         if (Build.VERSION.SDK_INT >= 28) panelLp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
     }
@@ -329,8 +369,16 @@ public class NimbusService extends Service {
         main.post(() -> {
             if (web == null) buildPanel();
             panelShot = frameBase64(); // what was on screen just before the panel opened
+            if (!panelShown && panelRoot.isAttachedToWindow()) { // still sliding out: bring it back
+                panelRoot.animate().cancel();
+                panelShown = true;
+                panelRoot.animate().translationX(0).alpha(1f).setDuration(180).start();
+            }
             if (!panelShown) {
                 try { wm.addView(panelRoot, panelLp); panelShown = true; } catch (Exception e) { return; }
+                panelRoot.setTranslationX(panelLp.width);
+                panelRoot.setAlpha(0.6f);
+                panelRoot.animate().translationX(0).alpha(1f).setDuration(220).start();
             }
             js("NB.onOpen(" + JSONObject.quote(how) + "," + (projecting ? "true" : "false") + ")");
         });
@@ -340,9 +388,12 @@ public class NimbusService extends Service {
         main.post(() -> {
             if (!panelShown) return;
             if ("dict".equals(listenMode) || ("ask".equals(listenMode) && !holdTalk)) stopListening();
-            try { wm.removeView(panelRoot); } catch (Exception ignored) {}
             panelShown = false;
             js("NB.onClose()");
+            final View pr = panelRoot;
+            pr.animate().translationX(panelLp.width).alpha(0.6f).setDuration(180).withEndAction(() -> {
+                try { wm.removeView(pr); } catch (Exception ignored) {}
+            }).start();
         });
     }
 
@@ -414,88 +465,94 @@ public class NimbusService extends Service {
         return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP);
     }
 
-    // ---------- speech ----------
+    // ---------- speech: record here, turn into text with Parakeet (English) or SenseVoice (Korean) ----------
     private void startListening(String mode) {
         main.post(() -> {
-            if (!SpeechRecognizer.isRecognitionAvailable(this)) {
-                toast("Speech recognition isn't available on this phone (it needs the Google app).");
-                js("NB.onSpeech(" + JSONObject.quote(mode) + ",'error','')");
+            if (recOn) return;
+            String lang = Prefs.lang(this);
+            if (!SttEngine.ready(ModelDownloader.root(this), lang)) {
+                toast(("ko".equals(lang) ? "The Korean" : "The English") + " voice model isn't downloaded yet. Open Nimbus settings to get it.");
+                js("NB.onSpeech(" + JSONObject.quote(mode) + ",'nomodel','')");
                 return;
             }
-            if (recognizer == null) {
-                recognizer = SpeechRecognizer.createSpeechRecognizer(this);
-                recognizer.setRecognitionListener(new Listener());
-            } else recognizer.cancel();
+            if (checkSelfPermission(Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
+                toast("Nimbus needs the microphone. Open the Nimbus app to allow it.");
+                js("NB.onSpeech(" + JSONObject.quote(mode) + ",'perm','')");
+                return;
+            }
+            if (!micFgs && !panelShown) toast("If Nimbus doesn't hear you, open the Nimbus app once so it can use the microphone.");
+            main.removeCallbacks(unloadVoice);
             listenMode = mode;
-            Intent i = new Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM);
-            i.putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, true);
-            i.putExtra(RecognizerIntent.EXTRA_LANGUAGE, "ko".equals(Prefs.lang(this)) ? "ko-KR" : "en-GB");
-            i.putExtra(RecognizerIntent.EXTRA_SPEECH_INPUT_COMPLETE_SILENCE_LENGTH_MILLIS, holdTalk ? 6000 : 1800);
-            i.putExtra(RecognizerIntent.EXTRA_CALLING_PACKAGE, getPackageName());
+            recOn = true;
+            final boolean auto = !holdTalk; // buttons stop by themselves after a pause; holding stops when you let go
             pillState("ask".equals(mode) ? "Listening…" : "Dictating…", true);
-            try {
-                recognizer.startListening(i);
-            } catch (Exception e) {
-                listenMode = "";
-                refreshPill();
-                toast("Couldn't start the microphone.");
-                return;
-            }
             js("NB.onSpeech(" + JSONObject.quote(mode) + ",'start','')");
+            new Thread(() -> { try { SttEngine.load(ModelDownloader.root(this), lang); } catch (Throwable ignored) {} }, "nimbus-voice-load").start();
+            recThread = new Thread(() -> record(mode, lang, auto), "nimbus-record");
+            recThread.start();
         });
     }
 
-    private void stopListening() {
-        main.post(() -> { if (recognizer != null && !listenMode.isEmpty()) recognizer.stopListening(); });
+    private void stopListening() { recOn = false; }
+
+    @SuppressLint("MissingPermission")
+    private void record(String mode, String lang, boolean auto) {
+        int rate = 16000;
+        int min = AudioRecord.getMinBufferSize(rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT);
+        AudioRecord ar = null;
+        java.io.ByteArrayOutputStream pcm = new java.io.ByteArrayOutputStream();
+        try {
+            ar = new AudioRecord(MediaRecorder.AudioSource.VOICE_RECOGNITION, rate, AudioFormat.CHANNEL_IN_MONO, AudioFormat.ENCODING_PCM_16BIT, Math.max(min, rate));
+            ar.startRecording();
+            short[] buf = new short[rate / 10]; // 100 ms
+            byte[] bytes = new byte[buf.length * 2];
+            long startAt = System.currentTimeMillis(), lastVoice = 0;
+            boolean heard = false;
+            while (recOn) {
+                int n = ar.read(buf, 0, buf.length);
+                if (n <= 0) continue;
+                double sum = 0;
+                for (int k = 0; k < n; k++) { sum += buf[k] * (double) buf[k]; bytes[2 * k] = (byte) buf[k]; bytes[2 * k + 1] = (byte) (buf[k] >> 8); }
+                pcm.write(bytes, 0, n * 2);
+                double rms = Math.sqrt(sum / n) / 32768.0;
+                final float lv = (float) Math.min(1.0, rms * 12);
+                main.post(() -> { pillDot.setAlpha(0.4f + 0.6f * lv); pillDot.setScaleX(0.8f + 0.7f * lv); pillDot.setScaleY(0.8f + 0.7f * lv); });
+                long now = System.currentTimeMillis();
+                if (rms > 0.02) { heard = true; lastVoice = now; }
+                if (auto && heard && now - lastVoice > 1600) break;      // stopped talking
+                if (auto && !heard && now - startAt > 8000) break;       // never started
+                if (now - startAt > 120000) break;                       // 2 minutes at most
+            }
+        } catch (Exception e) {
+            finishSpeech(mode, "error", "");
+            return;
+        } finally {
+            recOn = false;
+            if (ar != null) { try { ar.stop(); } catch (Exception ignored) {} ar.release(); }
+        }
+        byte[] b = pcm.toByteArray();
+        if (b.length < rate * 2 * 3 / 10) { finishSpeech(mode, "nomatch", ""); return; } // under 0.3 s
+        float[] samples = new float[b.length / 2];
+        for (int k = 0; k < samples.length; k++) samples[k] = (short) ((b[2 * k] & 0xff) | (b[2 * k + 1] << 8)) / 32768f;
+        pillState("Writing…", true);
+        js("NB.onSpeech(" + JSONObject.quote(mode) + ",'busy','')");
+        String text;
+        try { text = SttEngine.transcribe(ModelDownloader.root(this), lang, samples); }
+        catch (Throwable t) { finishSpeech(mode, "error", ""); return; }
+        finishSpeech(mode, text.isEmpty() ? "nomatch" : "final", text);
     }
 
-    private class Listener implements RecognitionListener {
-        @Override public void onReadyForSpeech(Bundle b) {}
-        @Override public void onBeginningOfSpeech() {}
-        @Override public void onRmsChanged(float db) {
-            float lv = Math.max(0f, Math.min(1f, (db + 2f) / 12f));
-            pillDot.setAlpha(0.4f + 0.6f * lv);
-            pillDot.setScaleX(0.8f + 0.6f * lv);
-            pillDot.setScaleY(0.8f + 0.6f * lv);
-        }
-        @Override public void onBufferReceived(byte[] b) {}
-        @Override public void onEndOfSpeech() {}
-        @Override public void onEvent(int t, Bundle b) {}
-
-        @Override
-        public void onError(int err) {
-            String mode = listenMode;
+    private void finishSpeech(String mode, String type, String text) {
+        main.post(() -> {
             listenMode = "";
             refreshPill();
-            String why = err == SpeechRecognizer.ERROR_NO_MATCH || err == SpeechRecognizer.ERROR_SPEECH_TIMEOUT ? "nomatch"
-                    : err == SpeechRecognizer.ERROR_INSUFFICIENT_PERMISSIONS ? "perm" : "error";
-            if ("perm".equals(why)) toast("Nimbus needs the microphone. Open the Nimbus app to allow it.");
-            else if ("nomatch".equals(why) && !panelShown) toast("Didn't catch that.");
-            js("NB.onSpeech(" + JSONObject.quote(mode) + "," + JSONObject.quote(why) + ",'')");
-        }
-
-        @Override
-        public void onPartialResults(Bundle b) {
-            ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            if (r != null && !r.isEmpty()) js("NB.onSpeech(" + JSONObject.quote(listenMode) + ",'partial'," + JSONObject.quote(r.get(0)) + ")");
-        }
-
-        @Override
-        public void onResults(Bundle b) {
-            String mode = listenMode;
-            listenMode = "";
-            refreshPill();
-            ArrayList<String> r = b.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION);
-            String text = r != null && !r.isEmpty() ? r.get(0) : "";
-            if (text.isEmpty()) {
-                if (!panelShown) toast("Didn't catch that.");
-                js("NB.onSpeech(" + JSONObject.quote(mode) + ",'nomatch','')");
-                return;
-            }
-            if ("ask".equals(mode) && !panelShown) showPanel("voice");
-            js("NB.onSpeech(" + JSONObject.quote(mode) + ",'final'," + JSONObject.quote(text) + ")");
-        }
+            main.removeCallbacks(unloadVoice);
+            main.postDelayed(unloadVoice, 120000); // free the memory after 2 minutes without talking
+            if ("final".equals(type) && "ask".equals(mode) && !panelShown) showPanel("voice");
+            else if ("nomatch".equals(type) && !panelShown) toast("Didn't catch that.");
+            else if ("error".equals(type)) toast("The microphone didn't work. Try again.");
+            js("NB.onSpeech(" + JSONObject.quote(mode) + "," + JSONObject.quote(type) + "," + JSONObject.quote(text) + ")");
+        });
     }
 
     // ---------- timer ----------
@@ -664,6 +721,7 @@ public class NimbusService extends Service {
         @JavascriptInterface public String shot() { return panelShot; }
         @JavascriptInterface public void api(String id, String body) { NimbusService.this.api(id, body); }
         @JavascriptInterface public void listen(String mode) { holdTalk = false; startListening(mode); }
+        @JavascriptInterface public boolean voiceReady() { return SttEngine.ready(ModelDownloader.root(NimbusService.this), Prefs.lang(NimbusService.this)); }
         @JavascriptInterface public void stopListen() { stopListening(); }
         @JavascriptInterface public void copy(String text) {
             main.post(() -> {
