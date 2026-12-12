@@ -24,7 +24,9 @@ jobs:
         run: |
           set -e
           mkdir -p android/info
-          TAG=$(gh release view --repo k2-fsa/sherpa-onnx --json tagName -q .tagName)
+          trap 'cp android/info/*.txt /tmp/ 2>/dev/null || true' EXIT
+          gh release list --repo k2-fsa/sherpa-onnx --limit 60 --json tagName -q '.[].tagName' > android/info/tags.txt
+          TAG=$(grep -E '^v[0-9]+\.[0-9]+\.[0-9]+$' android/info/tags.txt | head -1)
           gh release view "$TAG" --repo k2-fsa/sherpa-onnx --json assets -q '.assets[].name' > android/info/assets.txt
           ASSET=$(grep -E '^sherpa-onnx-v?[0-9.]+-android\.tar\.bz2$' android/info/assets.txt | head -1)
           if [ -z "$ASSET" ]; then ASSET=$(grep -iE 'android.*\.tar\.bz2$' android/info/assets.txt | grep -viE 'apk|rknn|qnn|static' | head -1); fi
