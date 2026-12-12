@@ -1,4 +1,4 @@
 {
-  "version": "1.6.2",
-  "notes": "Charts now scroll into view, and prices show as £512 instead of 512£."
+  "version": "1.6.3",
+  "notes": "Ctrl + Space now always opens the small text box, even on a slower tap or when you hold it to talk."
 }
