@@ -148,7 +148,11 @@ public class MainActivity extends Activity {
             } else {
                 if (!NimbusService.running) { toast("Start Nimbus first."); return; }
                 MediaProjectionManager mpm = getSystemService(MediaProjectionManager.class);
-                startActivityForResult(mpm.createScreenCaptureIntent(), REQ_SCREEN);
+                // Always the whole screen: sharing just one app would hide everything else from Nimbus.
+                Intent ask = Build.VERSION.SDK_INT >= 34
+                        ? mpm.createScreenCaptureIntent(android.media.projection.MediaProjectionConfig.createConfigForDefaultDisplay())
+                        : mpm.createScreenCaptureIntent();
+                startActivityForResult(ask, REQ_SCREEN);
             }
         });
         root.addView(screenBtn);
