@@ -1,0 +1,106 @@
+tag=v2.0.4 asset=sherpa-onnx-v2.0.4-android.tar.bz2
+/tmp/so/x/jniLibs/arm64-v8a/libonnxruntime.so
+/tmp/so/x/jniLibs/arm64-v8a/libsherpa-onnx-jni.so
+/tmp/so/x/jniLibs/arm64-v8a/libsherpa-onnx-cxx-api.so
+/tmp/so/x/jniLibs/arm64-v8a/libsherpa-onnx-c-api.so
+/tmp/so/x/jniLibs/armeabi-v7a/libonnxruntime.so
+/tmp/so/x/jniLibs/armeabi-v7a/libsherpa-onnx-jni.so
+/tmp/so/x/jniLibs/armeabi-v7a/libsherpa-onnx-cxx-api.so
+/tmp/so/x/jniLibs/armeabi-v7a/libsherpa-onnx-c-api.so
+/tmp/so/x/jniLibs/x86/libonnxruntime.so
+/tmp/so/x/jniLibs/x86/libsherpa-onnx-jni.so
+/tmp/so/x/jniLibs/x86/libsherpa-onnx-cxx-api.so
+/tmp/so/x/jniLibs/x86/libsherpa-onnx-c-api.so
+/tmp/so/x/jniLibs/x86_64/libonnxruntime.so
+/tmp/so/x/jniLibs/x86_64/libsherpa-onnx-jni.so
+/tmp/so/x/jniLibs/x86_64/libsherpa-onnx-cxx-api.so
+/tmp/so/x/jniLibs/x86_64/libsherpa-onnx-c-api.so
+total 36376
+drwxr-xr-x 2 runner runner     4096 Dec 12 18:31 .
+drwxr-xr-x 3 runner runner     4096 Dec 12 18:31 ..
+-rw-r--r-- 1 runner runner 22249560 Dec 12 18:31 libonnxruntime.so
+-rw-r--r-- 1 runner runner  6535656 Dec 12 18:31 libsherpa-onnx-c-api.so
+-rw-r--r-- 1 runner runner  1490296 Dec 12 18:31 libsherpa-onnx-cxx-api.so
+-rw-r--r-- 1 runner runner  6957408 Dec 12 18:31 libsherpa-onnx-jni.so
+kotlin api: /tmp/so/src/sherpa-onnx/kotlin-api
+AlignmentInterval.kt
+AlignmentTier.kt
+AudioTagging.kt
+DenoisedAudio.kt
+FeatureConfig.kt
+ForcedAligner.kt
+ForcedAlignerConfig.kt
+ForcedAlignmentOptions.kt
+ForcedAlignmentResult.kt
+HomophoneReplacerConfig.kt
+KaldiModelConfig.kt
+KeywordSpotter.kt
+OfflineDiacritization.kt
+OfflinePunctuation.kt
+OfflineRecognizer.kt
+OfflineSpeakerDiarization.kt
+OfflineSpeechDenoiser.kt
+OfflineStream.kt
+OnlinePunctuation.kt
+OnlineRecognizer.kt
+OnlineSpeechDenoiser.kt
+OnlineStream.kt
+QnnConfig.kt
+Speaker.kt
+SpeakerEmbeddingExtractorConfig.kt
+SpokenLanguageIdentification.kt
+Tts.kt
+Vad.kt
+VersionInfo.kt
+WaveReader.kt
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:21:data class OfflineTransducerModelConfig(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-22-    var encoder: String = "",
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-23-    var decoder: String = "",
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:141:data class OfflineSenseVoiceModelConfig(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-142-    var model: String = "",
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-143-    var language: String = "",
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:148:data class OfflineModelConfig(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-149-    var transducer: OfflineTransducerModelConfig = OfflineTransducerModelConfig(),
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-150-    var paraformer: OfflineParaformerModelConfig = OfflineParaformerModelConfig(),
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:184:data class OfflineRecognizerConfig(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-185-    var featConfig: FeatureConfig = FeatureConfig(),
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-186-    var modelConfig: OfflineModelConfig = OfflineModelConfig(),
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:199:class OfflineRecognizer(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-200-    assetManager: AssetManager? = null,
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-201-    val config: OfflineRecognizerConfig,
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:223:    fun release() = finalize()
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-224-
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:225:    fun createStream(): OfflineStream {
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-226-        val p = createStream(ptr)
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-227-        return OfflineStream(p)
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:230:    fun createStream(hotwords: String): OfflineStream {
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-231-        val p = createStreamWithHotwords(ptr, hotwords)
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-232-        return OfflineStream(p)
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:235:    fun getResult(stream: OfflineStream): OfflineRecognizerResult {
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-236-        return getResult(stream.ptr)
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-237-    }
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:245:    private external fun createStream(ptr: Long): Long
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-246-
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:247:    private external fun createStreamWithHotwords(ptr: Long, hotwords: String): Long
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-248-
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-249-    private external fun setConfig(ptr: Long, config: OfflineRecognizerConfig)
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt:262:    private external fun getResult(streamPtr: Long): OfflineRecognizerResult
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-263-
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineRecognizer.kt-264-    companion object {
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineStream.kt:22:    fun release() = finalize()
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineStream.kt-23-
+android/app/src/main/java/com/k2fsa/sherpa/onnx/OfflineStream.kt-24-    fun use(block: (OfflineStream) -> Unit) {
+--
+android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt:3:data class FeatureConfig(
+android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt-4-    var sampleRate: Int = 16000,
+android/app/src/main/java/com/k2fsa/sherpa/onnx/FeatureConfig.kt-5-    var featureDim: Int = 80,
