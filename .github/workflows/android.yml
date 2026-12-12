@@ -1,6 +1,7 @@
 name: Android
 on:
   push:
+    branches: [main]
     paths: ['android/**', '.github/workflows/android.yml']
   workflow_dispatch: {}
 permissions:
@@ -10,5 +11,34 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Check
-        run: echo "workflow ok"
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+      - name: Build the app
+        working-directory: android
+        run: |
+          set -o pipefail
+          gradle assembleRelease --no-daemon --console=plain 2>&1 | tee build.log
+      - name: Publish Nimbus-Android.apk
+        if: success()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp android/app/build/outputs/apk/release/app-release.apk Nimbus-Android.apk
+          gh release delete android --yes --cleanup-tag || true
+          gh release create android Nimbus-Android.apk --title "Nimbus for Android" --notes "Download Nimbus-Android.apk on your phone and open it to install." --latest=false
+      - name: Save the build log
+        if: always()
+        run: |
+          mkdir -p /tmp/out
+          (grep -E "error:|warning:|FAILED|BUILD|e: |What went wrong" -A3 android/build.log || true) | tail -c 30000 > /tmp/out/errors.txt
+          tail -c 20000 android/build.log > /tmp/out/build.log 2>/dev/null || echo "no log" > /tmp/out/build.log
+          echo "${{ job.status }} $GITHUB_SHA" > /tmp/out/status.txt
+          cd /tmp/out && git init -q && git checkout -q -b build-log
+          git config user.name github-actions && git config user.email github-actions@users.noreply.github.com
+          git add . && git commit -qm "build log"
+          git push -fq "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" build-log

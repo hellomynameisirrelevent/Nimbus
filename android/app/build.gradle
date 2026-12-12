@@ -1,0 +1,17 @@
+plugins { id 'com.android.application' }
+android {
+    namespace 'com.nimbus.dock'
+    compileSdk 34
+    defaultConfig {
+        applicationId 'com.nimbus.dock'
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName '0.1.0'
+    }
+    signingConfigs {
+        release { storeFile file('nimbus.keystore'); storePassword 'nimbus-android'; keyAlias 'nimbus'; keyPassword 'nimbus-android' }
+    }
+    buildTypes { release { minifyEnabled false; signingConfig signingConfigs.release } }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+}

@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<style>
+@font-face{font-family:Inter;src:url(fonts/Inter-Regular.woff2);font-weight:400}
+@font-face{font-family:Inter;src:url(fonts/Inter-Medium.woff2);font-weight:500}
+@font-face{font-family:Inter;src:url(fonts/Inter-SemiBold.woff2);font-weight:600}
+:root{--ink:#f4f1f6;--dim:#9a96a2;--line:rgba(255,255,255,.1);--acc:#ff7a6b}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:transparent;font-family:Inter,sans-serif;color:var(--ink);overflow:hidden}
+button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
+#card{position:absolute;inset:0;display:flex;flex-direction:column;border-radius:28px;overflow:hidden;
+  background:linear-gradient(180deg,rgba(30,29,34,.97),rgba(10,10,12,.97));border:1px solid rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.08)}
+.top{display:flex;align-items:center;gap:6px;padding:12px 12px 6px 14px}
+#model{height:32px;padding:0 12px;border-radius:999px;background:rgba(255,255,255,.08);border:1px solid var(--line);font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px}
+#model i{width:16px;height:16px;border-radius:5px;background:#f5f3f7;color:#111;font:700 10px Inter;display:grid;place-items:center;font-style:normal}
+.sp{flex:1}
+.ic{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;color:var(--dim)}
+.ic:active{background:rgba(255,255,255,.1)}
+#eye{font-size:11px;color:var(--dim);display:flex;align-items:center;gap:5px;padding:0 6px}
+#eye b{width:7px;height:7px;border-radius:50%;background:#555}#eye.on b{background:#7ee08e;box-shadow:0 0 6px #7ee08e}
+#log{flex:1;overflow-y:auto;padding:6px 16px 10px;display:flex;flex-direction:column;gap:12px}
+.q{align-self:flex-end;max-width:85%;background:rgba(255,255,255,.1);border:1px solid var(--line);padding:9px 13px;border-radius:18px 18px 6px 18px;font-size:15px;line-height:1.4;white-space:pre-wrap;word-break:break-word}
+.a{display:flex;gap:10px;align-items:flex-start}
+.a .av{flex:none;width:24px;height:24px;border-radius:7px;overflow:hidden;box-shadow:0 0 0 1px rgba(255,255,255,.14)}.a .av img{width:100%;height:100%;display:block}
+.a .body{flex:1;min-width:0;font-size:15px;line-height:1.5;word-break:break-word}
+.a .body p{margin:0 0 8px}.a .body p:last-child{margin:0}.a .body ul,.a .body ol{margin:4px 0 8px;padding-left:20px}
+.a .body code{font-family:monospace;background:rgba(255,255,255,.08);padding:1px 5px;border-radius:5px;font-size:13px}
+.dots::after{content:"Thinking";color:var(--dim);animation:pulse 1.2s infinite}@keyframes pulse{50%{opacity:.4}}
+.meta{display:flex;gap:12px;margin-top:6px;font-size:12px;color:var(--dim)}.meta button{color:var(--dim)}
+.act{margin-top:6px;font-size:13px;color:#9fe0b4}
+.err{color:#ffb4a8}
+.vis img{width:100%;max-width:420px;margin-top:8px;display:block}
+.mail{margin-top:8px;border:1px solid var(--line);border-radius:16px;padding:10px 12px;background:rgba(255,255,255,.05);display:grid;gap:6px}
+.mail input,.mail textarea{width:100%;background:rgba(255,255,255,.06);border:1px solid var(--line);border-radius:10px;color:var(--ink);font:14px Inter;padding:8px 10px;outline:none}
+.mail textarea{min-height:110px;resize:vertical}.mail .go{height:38px;border-radius:12px;background:#f5f3f7;color:#111;font-weight:600}
+.home{margin:auto 0;padding:8px 2px}.home h1{font-size:22px;font-weight:600;margin:0 0 4px}.home p{margin:0 0 14px;color:var(--dim);font-size:14px}
+.tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.tile{display:flex;flex-direction:column;gap:8px;align-items:flex-start;padding:12px;border-radius:16px;background:rgba(255,255,255,.06);border:1px solid var(--line);font-size:13.5px;font-weight:500;text-align:left}
+.tile i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;font-style:normal;font-size:14px}
+.bot{padding:8px 12px 12px;border-top:1px solid rgba(255,255,255,.06)}
+.inrow{display:flex;align-items:flex-end;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);border-radius:22px;padding:6px 6px 6px 14px}
+.inrow.rec{border-color:rgba(255,122,107,.7);box-shadow:0 0 0 3px rgba(255,122,107,.15)}
+#q{flex:1;background:none;border:0;outline:none;color:var(--ink);font:16px/1.4 Inter;resize:none;max-height:120px;padding:6px 0}
+#q::placeholder{color:#77737f}
+#send{width:36px;height:36px;border-radius:50%;background:#f5f3f7;color:#111;display:grid;place-items:center;flex:none}
+#send:disabled{opacity:.35}
+.vrow{display:flex;gap:8px;margin-top:8px}
+.vb{flex:1;height:42px;border-radius:14px;display:flex;align-items:center;justify-content:center;gap:8px;background:rgba(255,255,255,.07);border:1px solid var(--line);font-size:14px;font-weight:500}
+.vb.on{background:rgba(255,122,107,.18);border-color:rgba(255,122,107,.6);color:#ffd2ca}
+.vb.on svg{animation:pulse 1s infinite}
+</style></head><body>
+<div id="card">
+  <div class="top">
+    <button id="model" type="button"><i>S</i><span>Sonnet 5.5</span></button>
+    <span id="eye"><b></b><span></span></span>
+    <span class="sp"></span>
+    <button class="ic" id="newBtn" type="button" aria-label="New conversation"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></button>
+    <button class="ic" id="setBtn" type="button" aria-label="Settings"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
+    <button class="ic" id="closeBtn" type="button" aria-label="Close"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <div id="log"></div>
+  <div class="bot">
+    <div class="inrow" id="inrow"><textarea id="q" rows="1" placeholder="Ask about your screen…"></textarea><button id="send" type="button" aria-label="Send"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button></div>
+    <div class="vrow">
+      <button class="vb" id="dictBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg><span>Dictate</span></button>
+      <button class="vb" id="talkBtn" type="button"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 10v4M8 7v10M12 4v16M16 7v10M20 10v4"/></svg><span>Talk</span></button>
+    </div>
+  </div>
+</div>
+<script>
+const esc = (v) => String(v).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+// ---------- Nimbus panel (Android) ----------
+const A = window.Android || { hasKey: () => true, pref: (k, d) => d, setPref() {}, lang: () => "en", canSee: () => false, shot: () => "", api() {}, listen() {}, stopListen() {}, copy() {}, openUrl() {}, openApp: () => "", remind() {}, timer: () => "", close() {}, openSettings() {}, toast() {}, tick() {} };
+const $ = (id) => document.getElementById(id);
+const KO = A.lang() === "ko";
+const T = KO ? {
+  ph: "화면에 대해 물어보세요…", phF: "이어서 물어보세요…", listen: "듣고 있어요…", dict: "받아쓰는 중…", dictate: "받아쓰기", talk: "말하기", stop: "멈추기",
+  hi: "무엇을 도와 드릴까요?", hiSub: "화면을 볼 수 있어요. 입력하거나, 노치를 길게 눌러 말하세요.", hiSubNo: "입력하거나 노치를 길게 눌러 말하세요. 화면을 보게 하려면 설정에서 켜세요.",
+  sum: "요약", chart: "차트", expl: "설명", copy: "복사", copied: "복사했어요", see: "화면 보는 중", nosee: "화면 안 봄",
+  dictCopied: "복사했어요. 아무 데나 붙여넣으세요.", nokey: "API 키가 없어요. 설정에서 저장하세요.", badkey: "API 키가 거부됐어요. 설정에서 새 키를 저장하세요.",
+  net: "인터넷에 연결할 수 없어요.", busy: "Claude가 바빠요. 잠시 후 다시 해 보세요.", nomatch: "잘 못 들었어요. 다시 해 보세요.", openMail: "메일 앱에서 열기",
+  opened: "열었어요: ", rem: "알림 설정: ", timer: "타이머 설정 ⏱", noApp: "그 앱을 찾을 수 없어요."
+} : {
+  ph: "Ask about your screen…", phF: "Ask a follow-up…", listen: "Listening…", dict: "Dictating…", dictate: "Dictate", talk: "Talk", stop: "Stop",
+  hi: "What can I help with?", hiSub: "I can see your screen. Type, or hold the notch to talk.", hiSubNo: "Type, or hold the notch to talk. Turn on screen reading in settings to let me see your screen.",
+  sum: "Summarise", chart: "Make a chart", expl: "Explain this", copy: "Copy", copied: "Copied", see: "Seeing screen", nosee: "Not seeing screen",
+  dictCopied: "Copied. Paste it anywhere.", nokey: "No API key yet. Save one in settings.", badkey: "Your API key was rejected. Save a new one in settings.",
+  net: "Can't reach the internet.", busy: "Claude is busy. Try again in a moment.", nomatch: "Didn't catch that. Try again.", openMail: "Open in email app",
+  opened: "Opened ", rem: "Reminder set: ", timer: "Timer started ⏱", noApp: "Couldn't find that app."
+};
+const MODELS = [["haiku", "Haiku 5.5", "claude-haiku-5-5", "H"], ["sonnet", "Sonnet 5.5", "claude-sonnet-5-5", "S"], ["opus", "Opus 5.5", "claude-opus-5-5", "O"]];
+let model = A.pref("model", "sonnet"), history = [], busy = false, listening = "", baseText = "";
+let canSee = false;
+
+function drawModel() { const m = MODELS.find((x) => x[0] === model) || MODELS[1]; $("model").querySelector("i").textContent = m[3]; $("model").querySelector("span").textContent = m[1]; }
+$("model").onclick = () => { const i = MODELS.findIndex((x) => x[0] === model); model = MODELS[(i + 1) % MODELS.length][0]; A.setPref("model", model); drawModel(); A.tick(); };
+function drawEye() { $("eye").classList.toggle("on", canSee); $("eye").querySelector("span").textContent = canSee ? T.see : T.nosee; }
+$("closeBtn").onclick = () => A.close();
+$("setBtn").onclick = () => A.openSettings();
+$("newBtn").onclick = () => { history = []; renderHome(); setPh(); };
+$("dictBtn").querySelector("span").textContent = T.dictate;
+$("talkBtn").querySelector("span").textContent = T.talk;
+
+const q = $("q");
+function setPh() { q.placeholder = history.length ? T.phF : T.ph; }
+function grow() { q.style.height = "auto"; q.style.height = Math.min(120, q.scrollHeight) + "px"; $("send").disabled = !q.value.trim() || busy; }
+q.addEventListener("input", grow);
+q.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.shiftKey) { e.preventDefault(); send(); } });
+$("send").onclick = send;
+function send() { const t = q.value.trim(); if (!t || busy) return; q.value = ""; grow(); ask(t); }
+
+// ---------- home ----------
+function renderHome() {
+  $("log").innerHTML = `<div class="home"><h1>${esc(T.hi)}</h1><p>${esc(canSee ? T.hiSub : T.hiSubNo)}</p><div class="tiles">
+    <button class="tile" data-q="Summarise what's on my screen."><i style="background:#1d2a3d;color:#9cc3ff">≡</i>${esc(T.sum)}</button>
+    <button class="tile" data-q="Make a chart from the numbers on my screen."><i style="background:#3a221e;color:#ffb0a5">▥</i>${esc(T.chart)}</button>
+    <button class="tile" data-q="Explain what's on my screen simply."><i style="background:#1c2b22;color:#9fe0b4">?</i>${esc(T.expl)}</button></div></div>`;
+  for (const b of $("log").querySelectorAll(".tile")) b.onclick = () => ask(b.dataset.q);
+}
+
+// ---------- tiny markdown ----------
+function md(s) {
+  const inline = (t) => esc(t).replace(/\*\*(.+?)\*\*/g, "<b>$1</b>").replace(/`([^`]+)`/g, "<code>$1</code>");
+  const out = []; let list = null;
+  for (const line of String(s).split("\n")) {
+    const ul = line.match(/^\s*[-*•]\s+(.*)/), ol = line.match(/^\s*\d+[.)]\s+(.*)/);
+    if (ul || ol) { const tag = ul ? "ul" : "ol"; if (!list || list.tag !== tag) { if (list) out.push(`</${list.tag}>`); list = { tag }; out.push(`<${tag}>`); } out.push(`<li>${inline((ul || ol)[1])}</li>`); continue; }
+    if (list) { out.push(`</${list.tag}>`); list = null; }
+    if (line.trim()) out.push(`<p>${inline(line)}</p>`);
+  }
+  if (list) out.push(`</${list.tag}>`);
+  return out.join("");
+}
+
+// ---------- chart ----------
+const fmtV = (v, unit) => { const n = esc(+(+v).toFixed(1)); return /^[£$€¥₩]$/.test(unit) ? esc(unit) + n : n + esc(unit); };
+function chartSVG({ type = "bar", title = "", labels = [], values = [], unit = "" }) {
+  const W = 400, H = 210, L = 38, R = 10, T = title ? 26 : 10, B = 34, n = Math.min(labels.length, values.length);
+  if (!n) return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} 40"><text x="10" y="25" fill="#ccc" font-size="12">No data</text></svg>`;
+  const vs = values.slice(0, n).map(Number), max = Math.max(...vs, 0), min = Math.min(...vs, 0), span = max - min || 1;
+  const x = (i) => type === "bar" ? L + (W - L - R) * (i + .5) / n : L + 14 + (W - L - R - 28) * (n > 1 ? i / (n - 1) : .5);
+  const y = (v) => T + (H - T - B) * (1 - (v - min) / span);
+  let g = `<defs><linearGradient id="wb" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffb0a5"/><stop offset="1" stop-color="#ff7a6b"/></linearGradient></defs><rect width="${W}" height="${H}" rx="12" fill="#ffffff" fill-opacity=".05"/>`;
+  if (title) g += `<text x="${W / 2}" y="17" fill="#f4f1f6" font-size="12" font-weight="600" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif">${esc(title)}</text>`;
+  for (let k = 0; k <= 3; k++) { const v = min + span * k / 3, yy = y(v);
+    g += `<line x1="${L}" x2="${W - R}" y1="${yy}" y2="${yy}" stroke="#26252a"/><text x="${L - 4}" y="${yy + 3}" fill="#8b8590" font-size="9" text-anchor="end" font-family="Inter,Segoe UI,sans-serif">${fmtV(v, unit)}</text>`; }
+  if (type === "line") {
+    g += `<polyline fill="none" stroke="#ff7a6b" stroke-width="2.5" stroke-linejoin="round" points="${vs.map((v, i) => x(i) + "," + y(v)).join(" ")}"/>`;
+    vs.forEach((v, i) => (g += `<circle cx="${x(i)}" cy="${y(v)}" r="3" fill="#ff7a6b"/>`));
+  } else {
+    const bw = Math.max(4, (W - L - R) / n * .6);
+    vs.forEach((v, i) => (g += `<rect x="${x(i) - bw / 2}" y="${Math.min(y(v), y(0))}" width="${bw}" height="${Math.abs(y(v) - y(0))}" rx="5" fill="url(#wb)"/>`));
+  }
+  labels.slice(0, n).forEach((l, i) => { if (n <= 12 || i % Math.ceil(n / 12) === 0) g += `<text x="${x(i)}" y="${H - B + 14}" fill="#a39dab" font-size="9" text-anchor="middle" font-family="Inter,Segoe UI,sans-serif">${esc(String(l).slice(0, 10))}</text>`; });
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}">${g}</svg>`;
+}
+
+
+// ---------- talking to Claude ----------
+const TOOLS = [
+  { name: "show_chart", description: "Show a bar or line chart when the user asks for a graph or chart. labels and values must have the same length.",
+    input_schema: { type: "object", properties: { type: { type: "string", enum: ["bar", "line"] }, title: { type: "string" }, labels: { type: "array", items: { type: "string" } }, values: { type: "array", items: { type: "number" } }, unit: { type: "string" } }, required: ["type", "labels", "values"] } },
+  { name: "open_website", description: "Open a web page in the phone's browser.", input_schema: { type: "object", properties: { url: { type: "string" } }, required: ["url"] } },
+  { name: "open_app", description: "Open an app installed on the phone by its name, e.g. YouTube, Spotify, Gmail, Maps, Camera. If it isn't installed, say so (or open the website).", input_schema: { type: "object", properties: { name: { type: "string" } }, required: ["name"] } },
+  { name: "set_reminder", description: "Set a reminder notification. 'when' is the local date and time in ISO format without a timezone, e.g. 2026-12-12T15:00:00. Work it out from the current date and time.", input_schema: { type: "object", properties: { text: { type: "string" }, when: { type: "string" } }, required: ["text", "when"] } },
+  { name: "timer", description: "Countdown timer shown on the notch. action start needs seconds (25 minutes = 1500) and an optional short label. Also pause, resume, cancel, add (seconds) and status.", input_schema: { type: "object", properties: { action: { type: "string", enum: ["start", "pause", "resume", "cancel", "add", "status"] }, seconds: { type: "number" }, label: { type: "string" } }, required: ["action"] } },
+  { name: "draft_email", description: "Draft an email for the user to check. It opens in their email app only when they tap the button; never say it was sent.", input_schema: { type: "object", properties: { to: { type: "string" }, subject: { type: "string" }, body: { type: "string" } }, required: ["subject", "body"] } },
+];
+function systemPrompt(hasShot) {
+  const now = new Date();
+  return "You are Nimbus, a helpful assistant in a small panel at the top of the user's Android phone. It is now " + now.toLocaleString("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", hour: "2-digit", minute: "2-digit" }) + " on their phone. " +
+    (hasShot ? "Attached is a screenshot of what was on their screen when they opened you (ignore the small black pill at the top: that's you). Use it when the question is about their screen; otherwise just answer normally. " : "You can't see their screen right now. If they ask about it, tell them to turn on screen reading in Nimbus settings. ") +
+    "Keep answers short and easy to read on a phone. You can show charts, open websites and apps, set reminders, run a timer on the notch and draft emails. " + (KO ? "Reply in Korean unless they write in another language." : "Reply in the language they use.");
+}
+const pending = {};
+let seq = 0;
+window.NB = {
+  onSSE(id, data) { const p = pending[id]; if (!p) return; try { p.ev(JSON.parse(data)); } catch (e) {} },
+  onDone(id, status, err) { const p = pending[id]; if (!p) return; delete pending[id]; p.done(status, err); },
+  onOpen(how, see) { canSee = !!see; drawEye(); if (!$("log").children.length || $("log").querySelector(".home")) renderHome(); setPh(); if (how === "tap") setTimeout(() => q.focus(), 120); },
+  onClose() { q.blur(); },
+  onSpeech(mode, type, text) { speech(mode, type, text); },
+};
+function stream(body, onText) {
+  return new Promise((resolve) => {
+    const id = "r" + ++seq, blocks = [], st = { stop: "", usage: {} };
+    pending[id] = {
+      ev(e) {
+        if (e.type === "message_start") st.usage = e.message.usage || {};
+        else if (e.type === "content_block_start") blocks[e.index] = e.content_block.type === "tool_use" ? { ...e.content_block, input: {}, json: "" } : { ...e.content_block, text: e.content_block.text || "" };
+        else if (e.type === "content_block_delta") {
+          const b = blocks[e.index]; if (!b) return;
+          if (e.delta.type === "text_delta") { b.text += e.delta.text; onText(e.delta.text); }
+          else if (e.delta.type === "input_json_delta") b.json += e.delta.partial_json;
+        } else if (e.type === "content_block_stop") { const b = blocks[e.index]; if (b && b.type === "tool_use") { try { b.input = b.json ? JSON.parse(b.json) : {}; } catch (x) { b.input = {}; } delete b.json; } }
+        else if (e.type === "message_delta") st.stop = e.delta.stop_reason || st.stop;
+      },
+      done(status, err) {
+        if (status !== 200) { let msg = ""; try { msg = JSON.parse(err).error.message; } catch (x) { msg = err; } resolve({ error: status, msg }); return; }
+        resolve({ content: blocks.filter(Boolean).map((b) => b.type === "text" ? { type: "text", text: b.text } : b), stop: st.stop });
+      },
+    };
+    A.api(id, JSON.stringify(body));
+  });
+}
+function add(cls, html) { const d = document.createElement("div"); d.className = cls; if (html != null) d.innerHTML = html; $("log").appendChild(d); return d; }
+const scrollEnd = () => { $("log").scrollTop = 1e9; };
+
+async function ask(text) {
+  if (busy) return;
+  if (!A.hasKey()) { add("a", `<div class="av"><img src="icon.png"></div><div class="body err">${esc(T.nokey)}</div>`); return; }
+  $("log").querySelector(".home")?.remove();
+  busy = true; grow();
+  const qd = add("q"); qd.textContent = text;
+  const row = add("a", `<div class="av"><img src="icon.png"></div><div class="body"><div class="txt dots"></div></div>`);
+  const body = row.querySelector(".body"), txt = row.querySelector(".txt");
+  scrollEnd();
+  const shot = canSee ? A.shot() : "";
+  const content = [...(shot ? [{ type: "image", source: { type: "base64", media_type: "image/jpeg", data: shot } }] : []), { type: "text", text }];
+  const msgs = [...history.slice(-16), { role: "user", content }];
+  const m = (MODELS.find((x) => x[0] === model) || MODELS[1])[2];
+  let full = "", t0 = Date.now(), extras = [];
+  const onText = (d) => { if (!full) txt.classList.remove("dots"); full += d; txt.innerHTML = md(full); scrollEnd(); };
+  for (let turn = 0; turn < 6; turn++) {
+    const r = await stream({ model: m, max_tokens: 4096, stream: true, system: systemPrompt(!!shot), tools: TOOLS, messages: msgs }, onText);
+    if (r.error !== undefined) {
+      txt.classList.remove("dots");
+      txt.innerHTML = `<span class="err">${esc(r.error === 401 ? T.badkey : r.error === 0 ? T.net : r.error === 429 || r.error === 529 ? T.busy : "Error " + r.error + ": " + r.msg)}</span>`;
+      busy = false; grow(); return;
+    }
+    msgs.push({ role: "assistant", content: r.content });
+    const uses = r.content.filter((c) => c.type === "tool_use");
+    if (r.stop !== "tool_use" || !uses.length) break;
+    if (full && !/\s$/.test(full)) full += "\n";
+    const results = [];
+    for (const u of uses) {
+      const i = u.input || {}; let out = "Done."; let isErr = false;
+      if (u.name === "show_chart") { extras.push(() => { const v = add("vis"); const img = new Image(); img.src = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(chartSVG(i)); img.onload = scrollEnd; v.appendChild(img); return v; }); out = "Shown."; }
+      else if (u.name === "open_website") { let url = String(i.url || ""); if (!/^https?:\/\//.test(url)) url = "https://" + url; A.openUrl(url); extras.push(() => actLine(T.opened + url.replace(/^https?:\/\//, ""))); out = "Opened."; }
+      else if (u.name === "open_app") { const got = A.openApp(String(i.name || "")); if (got) { extras.push(() => actLine(T.opened + got)); out = "Opened " + got + "."; } else { out = "Not installed or not found."; isErr = true; } }
+      else if (u.name === "set_reminder") { const at = new Date(i.when).getTime(); if (!(at > Date.now())) { out = "That time is in the past or invalid."; isErr = true; } else { A.remind(String(i.text || ""), at); extras.push(() => actLine("⏰ " + T.rem + new Date(at).toLocaleString(KO ? "ko-KR" : "en-GB", { weekday: "short", hour: "2-digit", minute: "2-digit", day: "numeric", month: "short" }))); out = "Reminder set."; } }
+      else if (u.name === "timer") { out = A.timer(String(i.action || ""), Number(i.seconds) || 0, String(i.label || "")); if (i.action === "start" && /^Done/.test(out)) extras.push(() => actLine(T.timer)); }
+      else if (u.name === "draft_email") { extras.push(() => mailCard(i)); out = "Draft shown; the user opens it in their email app when ready. It has not been sent."; }
+      results.push({ type: "tool_result", tool_use_id: u.id, content: out, ...(isErr ? { is_error: true } : {}) });
+    }
+    msgs.push({ role: "user", content: results });
+  }
+  txt.classList.remove("dots");
+  if (!full) txt.innerHTML = "";
+  for (const f of extras) body.appendChild(f());
+  const meta = document.createElement("div"); meta.className = "meta";
+  const cp = document.createElement("button"); cp.textContent = T.copy; cp.onclick = () => { A.copy(full); cp.textContent = T.copied; };
+  meta.append(cp, Object.assign(document.createElement("span"), { textContent: (MODELS.find((x) => x[0] === model) || MODELS[1])[1] + " · " + ((Date.now() - t0) / 1000).toFixed(1) + "s" }));
+  body.appendChild(meta);
+  history.push({ role: "user", content: text }, { role: "assistant", content: full || "(done)" });
+  busy = false; grow(); setPh(); scrollEnd();
+}
+function actLine(s) { const d = document.createElement("div"); d.className = "act"; d.textContent = s; return d; }
+function mailCard(i) {
+  const c = document.createElement("div"); c.className = "mail";
+  c.innerHTML = `<input class="to" placeholder="To"><input class="sub" placeholder="Subject"><textarea class="bd"></textarea><button class="go" type="button"></button>`;
+  c.querySelector(".to").value = i.to || ""; c.querySelector(".sub").value = i.subject || ""; c.querySelector(".bd").value = i.body || "";
+  c.querySelector(".go").textContent = T.openMail;
+  c.querySelector(".go").onclick = () => {
+    const u = "mailto:" + encodeURIComponent(c.querySelector(".to").value.trim()) + "?subject=" + encodeURIComponent(c.querySelector(".sub").value) + "&body=" + encodeURIComponent(c.querySelector(".bd").value);
+    A.openUrl(u);
+  };
+  return c;
+}
+
+// ---------- Dictate and Talk ----------
+function voiceUI() {
+  $("dictBtn").classList.toggle("on", listening === "dict"); $("talkBtn").classList.toggle("on", listening === "ask");
+  $("dictBtn").querySelector("span").textContent = listening === "dict" ? T.stop : T.dictate;
+  $("talkBtn").querySelector("span").textContent = listening === "ask" ? T.stop : T.talk;
+  $("inrow").classList.toggle("rec", !!listening);
+  if (listening) q.placeholder = listening === "ask" ? T.listen : T.dict; else setPh();
+}
+$("dictBtn").onclick = () => { if (listening) { A.stopListen(); return; } baseText = q.value ? q.value.replace(/\s*$/, " ") : ""; A.listen("dict"); };
+$("talkBtn").onclick = () => { if (listening) { A.stopListen(); return; } if (busy) return; baseText = ""; A.listen("ask"); };
+function speech(mode, type, text) {
+  if (type === "start") { listening = mode; if (mode === "ask") baseText = ""; voiceUI(); return; }
+  if (type === "partial") { q.value = baseText + text; grow(); return; }
+  listening = ""; voiceUI();
+  if (type === "final") {
+    if (mode === "dict") { q.value = baseText + text; grow(); A.copy(q.value); A.toast(T.dictCopied); q.focus(); }
+    else { q.value = ""; grow(); ask(text); }
+  } else if (type === "nomatch") { q.value = baseText; grow(); A.toast(T.nomatch); }
+  else { q.value = baseText; grow(); }
+}
+
+drawModel(); canSee = A.canSee(); drawEye(); renderHome(); setPh(); grow();
+</script>
+</body></html>
