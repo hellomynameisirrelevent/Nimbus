@@ -1,4 +1,4 @@
 {
-  "version": "1.8.0",
-  "notes": "Mac-style timer on the notch, attach files with +, open apps on your PC, volume / dark mode / lock and other PC controls, clipboard history, saved prompts, and Ctrl + Alt + T to translate highlighted text."
+  "version": "1.8.1",
+  "notes": "The small Ctrl + Space box now has a close button, and closes when you click somewhere else."
 }
